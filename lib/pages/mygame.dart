@@ -11,7 +11,7 @@ class myGame extends StatefulWidget {
 }
 
 class _myGameState extends State<myGame> {
-  List<Number> _numInput = <Number>[];
+  final List<Number> _numInput = <Number>[];
   bool _isGameOver = false;                 // Game over state กดได้แต่ clear board
 
   static const int _gridSize = 5; // Define grid size consistently
@@ -36,16 +36,29 @@ class _myGameState extends State<myGame> {
     final List<List<int>> moves = _getMovesList();
     
     // Check rows
-    for (int r = 0; r < n; r++) {
-      int current = moves[r][0];
-      int checker = moves[r][n];
-      if (current != 0 && checker != 0 && current != checker) {
-            checker = moves[r][n-1];
-        return true;
+    for (int row = 0; row < n; row++) {
+      final seen = <int>{};
+      for (int col = 0; col < moves[row].length; col++) {
+        if (seen.contains(moves[row][col])) {
+          return true; // Duplicate in row
+        }
+        seen.add(moves[row][col]);
       }
     }
-    return false;
-  }
+
+    // Check columns
+    final int m = moves[0].length;
+    for (int col = 0; col < m; col++) {
+      final seen = <int>{};
+      for (int row = 0; row < n; row++) {
+        if (seen.contains(moves[row][col])) {
+          return true; // Duplicate in column
+        }
+        seen.add(moves[row][col]);
+      }
+    }
+      return false; // No duplicates found
+    }
   
   void _showPassDialog() {
     showDialog<void>(
@@ -69,7 +82,7 @@ class _myGameState extends State<myGame> {
     );
   }
 
-  void _showDrawDialog() {
+  void _showRepeatDialog() {
     showDialog<void>(
       context: context,
       barrierDismissible: false,
@@ -90,3 +103,58 @@ class _myGameState extends State<myGame> {
       },
     );
   }
+
+  void _clearBoard() {
+    setState(() {
+      _numInput.clear();
+      _isGameOver = false;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('False Sudoku'), centerTitle: true),
+      body: Column(
+        children: <Widget>[
+          Expanded(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final Size boardSize = Size(
+                  constraints.maxWidth,
+                  constraints.maxHeight,
+                );
+
+                return GestureDetector(
+                  onTapDown: (details) {
+                    final RenderBox? box =
+                        context.findRenderObject() as RenderBox?;
+                    if (box != null) {
+                      final Offset localPos =
+                          box.globalToLocal(details.globalPosition);
+                      //_handleTap(localPos, boardSize);
+                    }
+                  },
+                  child: CustomPaint(
+                    size: boardSize,
+                    painter: BoardPainter(
+                      numInput: _numInput,
+                      gridSize: _gridSize,
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(16.0),
+            child: ToolButtons(
+              isGameOver: _isGameOver,
+              clearBoard: _clearBoard,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

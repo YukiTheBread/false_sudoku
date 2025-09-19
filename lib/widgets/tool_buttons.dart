@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 
 class ToolButtons extends StatelessWidget {
+  final bool isGameOver;
   final VoidCallback clearBoard;
 
   const ToolButtons({
     super.key,
     required this.clearBoard,
+    required this.isGameOver,
   });
 
   @override
