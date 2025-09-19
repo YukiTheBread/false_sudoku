@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../models/number.dart';
 
-/// วาดกระดาน NxN และเครื่องหมาย 'O' / 'X'
+/// วาดกระดาน NxN
 class BoardPainter extends CustomPainter {
   final List<Number> numInput;
   final int gridSize;
@@ -15,7 +15,7 @@ class BoardPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final Paint gridPaint = Paint()
       ..color = Colors.black
-      ..strokeWidth = 4
+      ..strokeWidth = 2.5
       ..style = PaintingStyle.stroke;
 
     final double cellWidth = size.width / gridSize;

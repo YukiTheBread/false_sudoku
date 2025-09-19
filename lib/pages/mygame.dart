@@ -12,6 +12,7 @@ class myGame extends StatefulWidget {
 
 class _myGameState extends State<myGame> {
   final List<Number> _numInput = <Number>[];
+  int _selectedTool = 1;
   bool _isGameOver = false;                 // Game over state กดได้แต่ clear board
 
   static const int _gridSize = 5; // Define grid size consistently
@@ -104,6 +105,14 @@ class _myGameState extends State<myGame> {
     );
   }
 
+  void _selectTool(int tool) {
+    if (!_isGameOver) {
+      setState(() {
+        _selectedTool = tool;
+      });
+    }
+  }
+
   void _clearBoard() {
     setState(() {
       _numInput.clear();
@@ -114,7 +123,7 @@ class _myGameState extends State<myGame> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('False Sudoku'), centerTitle: true),
+      appBar: AppBar(title: const Text('False Sudoku $_gridSize x $_gridSize'), centerTitle: true),
       body: Column(
         children: <Widget>[
           Expanded(
@@ -149,8 +158,11 @@ class _myGameState extends State<myGame> {
           Padding(
             padding: const EdgeInsets.all(16.0),
             child: ToolButtons(
+              selectedTool: _selectedTool,
               isGameOver: _isGameOver,
               clearBoard: _clearBoard,
+              gridSize: _gridSize,
+              selectTool: _selectTool,
             ),
           ),
         ],
