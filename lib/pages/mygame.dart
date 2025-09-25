@@ -13,7 +13,9 @@ class myGame extends StatefulWidget {
 class _myGameState extends State<myGame> {
   final List<Number> _numInput = <Number>[];
   int _selectedTool = 1;
-  bool _isGameOver = false;                 // Game over state กดได้แต่ clear board
+  bool _isGameOver = false;                       // Game over state กดได้แต่ clear board
+  Set<MapEntry<int,int>> _duplicateCells = {};    // Cells with duplicate numbers
+
 
   static const int _gridSize = 5; // Define grid size consistently
   static const int _emptyCell = 0;
@@ -32,58 +34,47 @@ class _myGameState extends State<myGame> {
     return moves;
   }
 
-  bool _checkRepeat() {
+    Set<MapEntry<int,int>> _checkRepeat() {
     final int n = _gridSize;
-    final List<List<int>> moves = _getMovesList();
-    
+    final moves = _getMovesList();
+    final duplicates = <MapEntry<int,int>>{};
+
     // Check rows
     for (int row = 0; row < n; row++) {
-      final seen = <int>{};
-      for (int col = 0; col < moves[row].length; col++) {
-        if (seen.contains(moves[row][col])) {
-          return true; // Duplicate in row
+      final seen = <int, int>{}; // num -> col
+      for (int col = 0; col < n; col++) {
+        final val = moves[row][col];
+        if (val != _emptyCell) {
+          if (seen.containsKey(val)) {
+            duplicates.add(MapEntry(row, col));
+            duplicates.add(MapEntry(row, seen[val]!));
+          } else {
+            seen[val] = col;
+          }
         }
-        seen.add(moves[row][col]);
       }
     }
 
-    // Check columns
-    final int m = moves[0].length;
-    for (int col = 0; col < m; col++) {
-      final seen = <int>{};
+    // Check cols
+    for (int col = 0; col < n; col++) {
+      final seen = <int, int>{}; // num -> row
       for (int row = 0; row < n; row++) {
-        if (seen.contains(moves[row][col])) {
-          return true; // Duplicate in column
+        final val = moves[row][col];
+        if (val != _emptyCell) {
+          if (seen.containsKey(val)) {
+            duplicates.add(MapEntry(row, col));
+            duplicates.add(MapEntry(seen[val]!, col));
+          } else {
+            seen[val] = row;
+          }
         }
-        seen.add(moves[row][col]);
       }
     }
-      return false; // No duplicates found
-    }
-  
-  void _showPassDialog() {
-    showDialog<void>(
-      context: context,
-      barrierDismissible: false,
-      builder: (BuildContext dialogContext) {
-        return AlertDialog(
-          title: const Text('Game Over!'),
-          content: Text('no repeat number!'),
-          actions: <Widget>[
-            TextButton(
-              onPressed: () {
-                Navigator.of(dialogContext).pop();
-                //_clearBoard();
-              },
-              child: const Text('Play Again'),
-            ),
-          ],
-        );
-      },
-    );
+
+    return duplicates;
   }
 
-  void _showRepeatDialog() {
+  void _showGameOverDialog() {
     showDialog<void>(
       context: context,
       barrierDismissible: false,
@@ -116,9 +107,38 @@ class _myGameState extends State<myGame> {
   void _clearBoard() {
     setState(() {
       _numInput.clear();
+      _duplicateCells.clear();
       _isGameOver = false;
     });
   }
+
+  void _handleTap(Offset localPosition, Size boardSize) {
+    if (_isGameOver) return;
+
+    final double cellWidth = boardSize.width / _gridSize;
+    final double cellHeight = boardSize.height / _gridSize;
+
+    final int col = (localPosition.dx / cellWidth).floor();
+    final int row = (localPosition.dy / cellHeight).floor();
+
+    if (row < 0 || row >= _gridSize || col < 0 || col >= _gridSize) return;
+
+    setState(() {
+      // ลบของเก่าใน cell เดียวกัน (ถ้ามี)
+      _numInput.removeWhere((n) => n.row == row && n.col == col);
+
+      // เพิ่มเลขใหม่
+      _numInput.add(Number(
+        position: Offset(col * cellWidth, row * cellHeight),
+        numIn: _selectedTool,
+        row: row,
+        col: col,
+      ));
+
+      _duplicateCells = _checkRepeat();
+    });
+  }
+
 
   @override
   Widget build(BuildContext context) {
@@ -141,7 +161,7 @@ class _myGameState extends State<myGame> {
                     if (box != null) {
                       final Offset localPos =
                           box.globalToLocal(details.globalPosition);
-                      //_handleTap(localPos, boardSize);
+                      _handleTap(localPos, boardSize);
                     }
                   },
                   child: CustomPaint(
@@ -149,6 +169,7 @@ class _myGameState extends State<myGame> {
                     painter: BoardPainter(
                       numInput: _numInput,
                       gridSize: _gridSize,
+                      duplicateCells: _duplicateCells,
                     ),
                   ),
                 );
