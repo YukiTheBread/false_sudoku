@@ -34,7 +34,7 @@ class _myGameState extends State<myGame> {
     return moves;
   }
 
-    Set<MapEntry<int,int>> _checkRepeat() {
+  Set<MapEntry<int,int>> _checkRepeat() {
     final int n = _gridSize;
     final moves = _getMovesList();
     final duplicates = <MapEntry<int,int>>{};
@@ -74,6 +74,19 @@ class _myGameState extends State<myGame> {
     return duplicates;
   }
 
+  bool findXinR(x, r) {
+    final moves = _getMovesList();
+    for (int c = 0; c < _gridSize; c++) {
+      if (r > _gridSize) {
+        throw Exception('Row index out of bounds');
+      }
+      if (moves[r].contains(x)) {
+        return true;
+      }
+  }
+    return false;
+  }
+
   void _showGameOverDialog() {
     showDialog<void>(
       context: context,
@@ -81,12 +94,12 @@ class _myGameState extends State<myGame> {
       builder: (BuildContext dialogContext) {
         return AlertDialog(
           title: const Text('Game Over!'),
-          content: const Text('there is a repeat number!'),
+          content: const Text('You Won!'),
           actions: <Widget>[
             TextButton(
               onPressed: () {
                 Navigator.of(dialogContext).pop();
-                //_clearBoard();
+                _clearBoard();
               },
               child: const Text('Play Again'),
             ),
@@ -136,6 +149,15 @@ class _myGameState extends State<myGame> {
       ));
 
       _duplicateCells = _checkRepeat();
+
+      // ตรวจสอบว่าเกมจบหรือยัง (ไม่มีช่องว่างและไม่มีเลขซ้ำ)
+      if (_numInput.length == _gridSize * _gridSize && _duplicateCells.isEmpty) {
+        _isGameOver = true;
+        _showGameOverDialog();
+      }
+      /* if (findXinR(4, 1)) {
+        _showGameOverDialog();
+      } */
     });
   }
 
