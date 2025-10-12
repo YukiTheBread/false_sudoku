@@ -80,7 +80,8 @@ class _myGameState extends State<myGame> {
       if (r > _gridSize) {
         throw Exception('Row index out of bounds');
       }
-      if (moves[r].contains(x)) {
+      //if (moves[r].contains(x)) {
+      if (moves[r][c] == x) {
         return true;
       }
   }
